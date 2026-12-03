@@ -1,4 +1,4 @@
-; The Code itself is again written by AI, but I trully understand this and p1 now.
+; The Code itself is again written by AI, but I truly understand this and p1 now.
 
 section .rodata
     input:

@@ -1,7 +1,26 @@
-fn main() {
+#![no_std]
+#![no_main]
+
+use core::arch::{asm, naked_asm};
+use core::panic::PanicInfo;
+
+static mut COUNT: [u16; 1000] = [0; 1000];
+
+#[panic_handler]
+fn panic(_: &PanicInfo) -> ! {
+    loop {}
+}
+
+#[unsafe(no_mangle)]
+#[unsafe(naked)]
+pub unsafe extern "C" fn _start() -> ! {
+    naked_asm!("call {run}", run = sym run);
+}
+
+extern "C" fn run() -> ! {
     let input = include_str!("../input.txt");
 
-    let mut count = [0u16; 1000];
+    let count = unsafe { &mut *core::ptr::addr_of_mut!(COUNT) };
     let mut num = 0usize;
     let mut has_digits = false;
 
@@ -35,5 +54,37 @@ fn main() {
         }
     }
 
-    println!("{}", sorted[0].0 * sorted[1].0 * sorted[2].0);
+    let mut ans = sorted[0].0 * sorted[1].0 * sorted[2].0;
+    let mut buf = [0u8; 21];
+    let mut i = 20;
+    buf[i] = b'\n';
+    if ans == 0 {
+        i -= 1;
+        buf[i] = b'0';
+    } else {
+        while ans > 0 {
+            i -= 1;
+            buf[i] = b'0' + (ans % 10) as u8;
+            ans /= 10;
+        }
+    }
+
+    unsafe {
+        asm!(
+            "syscall",
+            in("rax") 1usize,
+            in("rdi") 1usize,
+            in("rsi") buf.as_ptr().add(i),
+            in("rdx") 21 - i,
+            out("rcx") _,
+            out("r11") _,
+            lateout("rax") _,
+        );
+        asm!(
+            "syscall",
+            in("rax") 60usize,
+            in("rdi") 0usize,
+            options(noreturn)
+        );
+    }
 }

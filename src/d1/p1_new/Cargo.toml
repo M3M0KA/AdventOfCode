@@ -9,3 +9,4 @@ edition = "2024"
 lto = true
 codegen-units = 1
 panic = "abort"
+strip = true
